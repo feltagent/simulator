@@ -1,0 +1,70 @@
+# The test run of one build of the simulator.
+#
+# A build arrives as one commit on the branch `draft`. This workflow opens its first page in a headless
+# browser for ten seconds and leaves what it saw as one small file on the branch `sim-runs`, named after
+# the commit. It changes nothing else: it does not touch `main` and it does not publish.
+#
+# The job that opens the page has no write access to anything. It takes the test itself from `main`, not
+# from the commit under test, and uses no action from anywhere. The job that writes the result never
+# touches the build's files: it is handed one line of base64 and stores it.
+name: Test run
+
+on:
+  push:
+    branches: [draft]
+
+permissions: {}
+
+concurrency:
+  group: test-run
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Open the page for ten seconds
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      result: ${{ steps.run.outputs.result }}
+    steps:
+      - name: Take the files of this build
+        run: |
+          git init -q site
+          cd site
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Take the test from main
+        run: |
+          cd site
+          git fetch -q --depth 1 origin main
+          git show FETCH_HEAD:.github/sim-test/run.mjs > "${RUNNER_TEMP}/run.mjs"
+      - name: Open the page
+        id: run
+        working-directory: site
+        run: node "${RUNNER_TEMP}/run.mjs"
+
+  record:
+    name: Leave the result
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Write the result to sim-runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test.outputs.result }}
+        run: |
+          case "${RESULT}" in
+            '' | *[!A-Za-z0-9+/=]*)
+              RESULT="$(printf '{"sha":"%s","ran":false,"error":"The test run did not finish."}' "${GITHUB_SHA}" | base64 -w0)"
+              ;;
+          esac
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/contents/${GITHUB_SHA}.json" \
+            -f branch=sim-runs \
+            -f message="Test run of ${GITHUB_SHA}" \
+            -f content="${RESULT}" > /dev/null
