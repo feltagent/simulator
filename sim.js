@@ -8,6 +8,8 @@ for (i = 0; i < 12; i++) { lamps.push({ x: 210 + i * 20, y: 118 }); }
 for (i = 0; i < 6; i++) { lamps.push({ x: 205, y: 140 + i * 28 }); lamps.push({ x: 435, y: 140 + i * 28 }); }
 for (i = 0; i < 7; i++) { var a = Math.PI + i * Math.PI / 6; lamps.push({ x: 320 + Math.cos(a) * 42, y: 232 + Math.sin(a) * 42 }); }
 lamps.forEach(function (l) { l.trim = false; l.queued = false; l.ph = Math.random() * 10; });
+var bulbs = [];
+for (i = 0; i < 13; i++) { bulbs.push({ x: 485 + i * 10, y: 242 }); }
 var snow = [];
 for (i = 0; i < 90; i++) { snow.push({ x: Math.random() * W, y: Math.random() * H, s: 0.4 + Math.random() * 0.8 }); }
 var queue = [];
@@ -29,6 +31,40 @@ function update() {
   }
   if (trimmedCount() === lamps.length && gate < 1) { gate = Math.min(1, gate + 0.008); }
   snow.forEach(function (f) { f.y += f.s; f.x += Math.sin(f.y * 0.03) * 0.3; if (f.y > H) { f.y = -2; f.x = Math.random() * W; } });
+}
+function drawShop() {
+  ctx.fillStyle = "#3a2f4a"; ctx.fillRect(25, 220, 90, 80);
+  ctx.fillStyle = "#2a2236"; ctx.beginPath(); ctx.moveTo(18, 222); ctx.lineTo(70, 195); ctx.lineTo(122, 222); ctx.closePath(); ctx.fill();
+  var g = ctx.createRadialGradient(60, 255, 0, 60, 255, 45);
+  g.addColorStop(0, "rgba(255,215,130,0.45)"); g.addColorStop(1, "rgba(255,215,130,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(60, 255, 45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffd98a"; ctx.fillRect(38, 240, 44, 30);
+  ctx.strokeStyle = "#3a2f4a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(60, 240); ctx.lineTo(60, 270); ctx.stroke();
+  ctx.fillStyle = "#1c1626"; ctx.fillRect(90, 255, 18, 45);
+  ctx.fillStyle = "#e8c86a"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillText("SIGNS", 70, 233);
+}
+function drawBooth() {
+  ctx.fillStyle = "#5a3a2a"; ctx.fillRect(130, 245, 50, 55);
+  ctx.fillStyle = "#7a2a2a"; ctx.fillRect(126, 238, 58, 9);
+  ctx.fillStyle = "#1e2236"; ctx.fillRect(138, 254, 34, 20);
+  ctx.fillStyle = "#8a5a3a"; ctx.fillRect(134, 274, 42, 4);
+  ctx.fillStyle = "#f4efe2"; ctx.fillRect(140, 270, 12, 4); ctx.fillRect(142, 267, 11, 3); ctx.fillRect(157, 271, 10, 3);
+}
+function drawCarousel(t) {
+  var cx = 545;
+  ctx.fillStyle = "#5a4a3a"; ctx.fillRect(482, 292, 126, 8);
+  ctx.strokeStyle = "#c9b27a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, 242); ctx.lineTo(cx, 292); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  for (i = 0; i < 4; i++) {
+    var ang = t * 0.0006 + i * Math.PI / 2, px = cx + Math.cos(ang) * 50, d = Math.sin(ang);
+    ctx.strokeStyle = "#a89060"; ctx.beginPath(); ctx.moveTo(px, 242); ctx.lineTo(px, 292); ctx.stroke();
+    ctx.fillStyle = d > 0 ? "#d8c8a8" : "#9a8a70"; ctx.fillRect(px - 7, 270 + Math.sin(t * 0.003 + i) * 3, 14, 7);
+  }
+  ctx.fillStyle = "#8a2a3a"; ctx.beginPath(); ctx.moveTo(478, 242); ctx.lineTo(cx, 205); ctx.lineTo(612, 242); ctx.closePath(); ctx.fill();
+  bulbs.forEach(function (b) {
+    ctx.fillStyle = "rgba(255,230,160,0.3)"; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff1b8"; ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill();
+  });
 }
 function drawFacade(t) {
   ctx.fillStyle = "#4a2552";
@@ -95,6 +131,9 @@ function draw(t) {
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#dfe8f2"; ctx.fillRect(0, GROUND, W, H - GROUND);
   ctx.fillStyle = "#c4d0de"; ctx.fillRect(0, GROUND, W, 3);
+  drawShop();
+  drawBooth();
+  drawCarousel(t);
   drawFacade(t);
   drawLamps(t);
   drawCat(t);
@@ -103,6 +142,8 @@ function draw(t) {
   ctx.fillStyle = "#e6eefa"; ctx.font = "14px sans-serif"; ctx.textAlign = "left";
   var n = trimmedCount();
   ctx.fillText(n === lamps.length ? (gate >= 1 ? "Gates open" : "Gates opening") : "Lamps trimmed: " + n + "/" + lamps.length, 12, 22);
+  ctx.textAlign = "right";
+  ctx.fillText("Carousel bulbs: " + bulbs.length, 628, 22);
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
